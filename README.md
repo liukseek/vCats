@@ -49,6 +49,7 @@ The JAR runs on Windows, macOS and Linux. To build it yourself, see [Build](#bui
 - [Platform notes](#platform-notes)
 - [Troubleshooting](#troubleshooting)
 - [Limitations](#limitations)
+- [Tested receivers](#tested-receivers)
 - [License](#license)
 
 ## Features
@@ -390,6 +391,16 @@ The image is read from `assets/test-kittens.jpg` (see [Assets](#assets)). If the
 - Automated unit tests cover selected components; they do not replace integration testing with a real receiver.
 - Tested with a real ViewBoard on Windows, Linux and macOS. Audio has been checked most on Windows; on macOS it needs a loopback device such as BlackHole.
 - The protocol is reconstructed, not officially documented. Other receiver versions may behave differently.
+
+## Tested receivers
+
+| Receiver | Transport | Sender | Video | Audio |
+| --- | --- | --- | --- | --- |
+| ViewBoard, native PC receiver | Plain TCP (ports 51040, 51030, 51020) | Windows | Works | Works, 24 kHz mono PCM on port 25123 |
+| ViewBoard, native PC receiver | Plain TCP | Linux | Works | Reported working |
+| ViewBoard, native PC receiver | Plain TCP | macOS | Works | Needs a loopback device such as BlackHole |
+
+The WebSocket transport has not been seen on a real board. If you try another model or firmware, please open an issue with the receiver name, the transport that `cast transport:` reports in the log, and what worked, so this table can grow.
 
 ## License
 
