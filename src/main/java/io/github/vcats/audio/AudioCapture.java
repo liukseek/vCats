@@ -118,7 +118,7 @@ public final class AudioCapture implements AutoCloseable {
                     continue;
                 }
 
-                Log.info("audio ffmpeg: " + line);
+                Log.info("audio capture: " + line);
 
                 synchronized (tail) {
                     tail.addLast(line.trim());

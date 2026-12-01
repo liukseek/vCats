@@ -7,7 +7,7 @@ import io.github.vcats.audio.AudioPump;
 import io.github.vcats.config.Options;
 import io.github.vcats.media.Ffmpeg;
 import io.github.vcats.media.VideoPump;
-import io.github.vcats.net.Channel;
+import io.github.vcats.net.ReconnectingSender;
 import io.github.vcats.net.Transport;
 import io.github.vcats.protocol.ControlClient;
 import io.github.vcats.protocol.EShareClient;
@@ -32,7 +32,7 @@ public final class CastSession {
     private volatile EShareClient eshare;
     private volatile Ffmpeg.Capture capture;
     private volatile AudioCapture audioCapture;
-    private volatile Channel rawAudio;
+    private volatile ReconnectingSender rawAudio;
 
     public CastSession(Options o, HttpClient http, String host, Transport transport) {
         this.o = o;
@@ -220,25 +220,27 @@ public final class CastSession {
             return client::sendAudio;
         }
 
-        Channel previous = rawAudio;
+        ReconnectingSender previous = rawAudio;
 
         if (previous != null) {
             previous.close();
         }
 
-        Channel channel = Transport.TCP.open(
-                http,
-                host,
-                format.rawPort,
-                reply -> { },
-                () -> Log.info("audio connection closed")
+        ReconnectingSender sender = new ReconnectingSender(() ->
+                Transport.TCP.open(
+                        http,
+                        host,
+                        format.rawPort,
+                        reply -> { },
+                        () -> Log.info("audio connection closed")
+                )
         );
 
-        rawAudio = channel;
+        rawAudio = sender;
         Log.info("audio: raw " + format.sampleRate + " Hz, " + format.channels
                 + " ch, 16-bit to " + host + ":" + format.rawPort);
 
-        return channel::sendBinary;
+        return sender;
     }
 
     private void startAudio(EShareClient client) {
@@ -296,8 +298,8 @@ public final class CastSession {
         AudioCapture capture = audioCapture;
         if (capture != null) capture.close();
 
-        Channel audioChannel = rawAudio;
-        if (audioChannel != null) audioChannel.close();
+        ReconnectingSender audioSender = rawAudio;
+        if (audioSender != null) audioSender.close();
 
         EShareClient client = eshare;
         if (client != null) client.close();
