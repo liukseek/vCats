@@ -69,10 +69,17 @@ public final class Main {
         runner.run(options);
     }
 
-    private static boolean containsHelp(String[] args) {
-        for (String arg : args) {
+    /** True if --help or -h is given as an option, not as the value of one. */
+    static boolean containsHelp(String[] args) {
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+
             if (arg.equals("--help") || arg.equals("-h")) {
                 return true;
+            }
+
+            if (Options.takesValue(arg)) {
+                i++;
             }
         }
 
