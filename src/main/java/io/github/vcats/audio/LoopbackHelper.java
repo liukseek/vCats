@@ -47,20 +47,25 @@ final class LoopbackHelper {
                 .resolve("vcats-" + VERSION);
         Files.createDirectories(dir);
 
-        Path target = dir.resolve("vcats-loopback.exe");
+        byte[] code;
+
+        try (InputStream in = LoopbackHelper.class.getResourceAsStream(RESOURCE)) {
+            if (in == null) {
+                throw new IOException("loopback helper source not found");
+            }
+
+            code = in.readAllBytes();
+        }
+
+        // The cached program is named after its source, so an updated helper
+        // is rebuilt instead of an old build being reused.
+        Path target = dir.resolve("vcats-loopback-" + fingerprint(code) + ".exe");
 
         if (!Files.isRegularFile(target)) {
             Path csc = findCompiler();
             Path source = dir.resolve("vcats-loopback.cs");
 
-            try (InputStream in =
-                         LoopbackHelper.class.getResourceAsStream(RESOURCE)) {
-                if (in == null) {
-                    throw new IOException("loopback helper source not found");
-                }
-
-                Files.copy(in, source, StandardCopyOption.REPLACE_EXISTING);
-            }
+            Files.write(source, code);
 
             Path partial = dir.resolve("vcats-loopback.tmp.exe");
 
@@ -94,6 +99,18 @@ final class LoopbackHelper {
 
         exe = target;
         return target;
+    }
+
+    private static String fingerprint(byte[] data) {
+        try {
+            byte[] digest = java.security.MessageDigest
+                    .getInstance("SHA-256").digest(data);
+
+            return java.util.HexFormat.of().formatHex(digest, 0, 4);
+
+        } catch (java.security.NoSuchAlgorithmException e) {
+            return "x";
+        }
     }
 
     static Format query(Path helper) throws IOException {

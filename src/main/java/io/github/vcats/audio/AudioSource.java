@@ -39,6 +39,27 @@ final class AudioSource {
         return System.getProperty("os.name").toLowerCase();
     }
 
+    /**
+     * Pipelines to try in order. On Linux a plainer ffmpeg command follows
+     * the normal one, because sound servers differ in what they accept.
+     */
+    static List<List<List<String>>> candidates(Options o) throws IOException {
+        List<List<List<String>>> all = new ArrayList<>();
+        all.add(pipeline(o));
+
+        if (!o.test && !os().contains("win") && !os().contains("mac")) {
+            String device = o.audioDevice != null ? o.audioDevice : linuxMonitor();
+
+            all.add(List.of(pulse(o, device, true)));
+
+            if (!device.equals("@DEFAULT_MONITOR@") && o.audioDevice == null) {
+                all.add(List.of(pulse(o, "@DEFAULT_MONITOR@", true)));
+            }
+        }
+
+        return all;
+    }
+
     /** One command, or a pipeline (capture helper piped into ffmpeg). */
     static List<List<String>> pipeline(Options o) throws IOException {
         if (o.audioDevice == null && !o.test && os().contains("win")) {
@@ -153,7 +174,6 @@ final class AudioSource {
                     o,
                     "-f", "avfoundation",
                     "-use_wallclock_as_timestamps", "1",
-                    "-thread_queue_size", "1024",
                     "-i", ":" + device
             );
         }
@@ -164,16 +184,26 @@ final class AudioSource {
                     "-f", "dshow",
                     "-use_wallclock_as_timestamps", "1",
                     "-audio_buffer_size", "100",
-                    "-thread_queue_size", "1024",
                     "-i", "audio=" + device
             );
+        }
+
+        return pulse(o, device, false);
+    }
+
+    /**
+     * PulseAudio/PipeWire input. The minimal variant leaves out the tuning
+     * options, in case a sound server rejects them.
+     */
+    private static List<String> pulse(Options o, String device, boolean minimal) {
+        if (minimal) {
+            return ffmpeg(o, "-f", "pulse", "-i", device);
         }
 
         return ffmpeg(
                 o,
                 "-f", "pulse",
                 "-use_wallclock_as_timestamps", "1",
-                "-thread_queue_size", "1024",
                 "-fragment_size", "" + AudioFormat.PCM.frameBytes(),
                 "-i", device
         );
