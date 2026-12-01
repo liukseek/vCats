@@ -316,7 +316,7 @@ public final class Ffmpeg {
             return temp;
 
         } catch (IOException e) {
-            Log.info("could not extract the test image: " + e.getMessage());
+            Log.warn("could not extract the test image: " + e.getMessage());
             return null;
         }
     }

@@ -56,7 +56,7 @@ public final class VideoPump implements Runnable {
             try {
                 onEnd.run();
             } catch (RuntimeException e) {
-                Log.info("VideoPump: end callback error: " + e);
+                Log.warn("VideoPump: end callback error: " + e);
             }
         }
     }

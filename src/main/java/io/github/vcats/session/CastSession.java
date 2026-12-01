@@ -102,7 +102,7 @@ public final class CastSession {
             }
 
             if (!client.awaitDecision(60, TimeUnit.SECONDS)) {
-                Log.info("screen share refused");
+                Log.warn("screen share refused");
                 done.countDown();
                 return;
             }
@@ -137,7 +137,7 @@ public final class CastSession {
             }
 
         } catch (Exception e) {
-            Log.info("cast error: " + e);
+            Log.error("cast error: " + e);
             done.countDown();
         }
     }
@@ -255,7 +255,7 @@ public final class CastSession {
             capture.start(o);
 
         } catch (Exception e) {
-            Log.info("audio disabled: " + e.getMessage());
+            Log.warn("audio disabled: " + e.getMessage());
             capture.close();
             return;
         }
@@ -273,7 +273,7 @@ public final class CastSession {
             output = audioOutput(o.audioFormat, client);
 
         } catch (Exception e) {
-            Log.info("audio disabled: " + e.getMessage());
+            Log.warn("audio disabled: " + e.getMessage());
             capture.close();
             return;
         }

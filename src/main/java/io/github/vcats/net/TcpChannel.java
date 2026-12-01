@@ -167,7 +167,7 @@ final class TcpChannel implements Channel {
             try {
                 onClose.run();
             } catch (RuntimeException e) {
-                Log.info(name + " close callback error: " + e);
+                Log.warn(name + " close callback error: " + e);
             }
         }
     }

@@ -67,7 +67,7 @@ final class AudioSource {
                 return wasapiLoopback(o);
 
             } catch (IOException e) {
-                Log.info("WASAPI loopback unavailable (" + e.getMessage()
+                Log.warn("WASAPI loopback unavailable (" + e.getMessage()
                         + "), looking for a DirectShow device");
             }
         }

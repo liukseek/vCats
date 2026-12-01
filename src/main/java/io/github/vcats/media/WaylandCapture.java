@@ -401,7 +401,7 @@ public final class WaylandCapture implements AutoCloseable {
             }
 
         } catch (Throwable e) {
-            Log.info("Wayland: cleanup error: " + e);
+            Log.warn("Wayland: cleanup error: " + e);
 
         } finally {
             arena.close();
