@@ -52,6 +52,11 @@ public final class CastSession {
         }
     }
 
+    /** True once the session is over: refused, lost, stopped or shut down. */
+    public boolean hasEnded() {
+        return done.getCount() == 0;
+    }
+
     public void awaitEnd() throws InterruptedException {
         done.await();
     }

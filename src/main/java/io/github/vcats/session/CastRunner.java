@@ -64,7 +64,11 @@ public final class CastRunner {
 
             if (stopped.get()) return;
 
-            setPhase(Phase.CASTING);
+            // A refused or lost share is already over: do not show "casting".
+            if (!current.hasEnded()) {
+                setPhase(Phase.CASTING);
+            }
+
             current.awaitEnd();
 
         } finally {
