@@ -347,6 +347,30 @@ On Wayland the screen can only be captured through the desktop portal: accept th
 
 Check the log for a line starting with `audio disabled:`, which explains why no audio source could be started. Then try `--test --audio`: if the test tone is heard, the connection and the audio channel work and the problem is the capture device, which you can choose with `--audio-device`. If the tone is silent too, the receiver may expect a different audio format (see Limitations).
 
+**`audio disabled: no audio output to capture` (Linux)**
+
+There is no PulseAudio or PipeWire monitor source. In a virtual machine, add a sound device in the machine settings. On Debian and Ubuntu with PipeWire, install `pipewire-pulse` and `pulseaudio-utils`. `pactl list short sources` must list a name ending in `.monitor`; if it does, pass it with `--audio-device NAME`.
+
+**`the audio capture stopped right away (exit code ...)`**
+
+ffmpeg or the capture helper exited at once. The log lines that start with `audio capture:` just above carry the message from the program, and the same text is added to this error. On Linux a plainer ffmpeg command is tried automatically before giving up.
+
+**macOS: `Screen Recording permission is missing`**
+
+Turn on Screen Recording for the app that runs vCats (Terminal, iTerm or your IDE) in System Settings, Privacy & Security, Screen & System Audio Recording. Then quit and reopen that app. Without the permission macOS delivers only the wallpaper or nothing, with no error.
+
+**The receiver stutters or freezes, or the log shows a very high frame count**
+
+The receiver reports its own frame rate (`"Framerate":"24"` on the board used for testing). The sender limits the video to `--fps`, 30 by default. If it still stutters, try `--fps 24` or a lower resolution or bitrate.
+
+**The board plays no sound on port 25123**
+
+That port and the 24 kHz mono format were confirmed on one board only. Run with `--audio-cycle`: it plays a 440 Hz tone in every format and names the format in the log. Use the one you hear with `--audio-format`.
+
+**`UnsupportedClassVersionError`**
+
+The JDK is older than 22. Install JDK 22 or later and check `java -version`.
+
 **The video looks blocky or blurry**
 
 Raise the bitrate, for example `--bitrate 10M`, or lower the resolution or frame rate. The default of `6M` is meant for 1080p at 30 fps over a good Wi-Fi or wired connection.
