@@ -195,6 +195,8 @@ The window is organised into cards (Connection, Video and a collapsible Advanced
 5. **Video.** ffmpeg captures the screen and encodes H.264 with access unit delimiters. The client splits the stream into access units, sends the SPS/PPS configuration first and then the video frames, each preceded by a 128-byte header containing payload length, type and timestamp.
 6. **Audio (optional).** A second capture process produces raw PCM, converted by ffmpeg to 24 kHz, mono, signed 16-bit. The client cuts it into 20 ms packets (960 bytes) and sends them as plain TCP, with no header, to the audio port 25123 of the receiver, which plays them. Other formats (`pcm`, `pcm44`, `mono`, `aac`) go on the EShare audio channel with the 128-byte header instead; see [Audio](#audio).
 
+The protocol is described in [docs/protocol.md](docs/protocol.md).
+
 ### Ports
 
 | Purpose | WebSocket transport | Plain TCP transport |
