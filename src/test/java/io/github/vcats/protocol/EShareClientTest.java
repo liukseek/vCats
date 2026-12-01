@@ -66,6 +66,10 @@ class EShareClientTest {
         final EShareClient client;
 
         Fixture() {
+            this(Transport.TCP);
+        }
+
+        Fixture(Transport transport) {
             ChannelFactory factory = (http, host, port, onMessage, onClose) -> {
                 FakeChannel channel = new FakeChannel(onClose);
                 channels.add(channel);
@@ -80,7 +84,7 @@ class EShareClientTest {
             client = new EShareClient(
                     "127.0.0.1",
                     "vCats Test",
-                    Transport.TCP,
+                    transport,
                     factory
             );
         }
@@ -192,12 +196,15 @@ class EShareClientTest {
 
             fixture.client.sendVideo(frame, false);
 
-            assertTrue(fixture.video().sent.size() >= 2);
+            // TCP: header and payload leave in a single write
+            assertEquals(1, fixture.video().sent.size());
 
-            byte[] header = fixture.video().sent.get(0);
-            byte[] payload = fixture.video().sent.get(1);
+            byte[] packet = fixture.video().sent.get(0);
 
-            assertEquals(128, header.length);
+            assertEquals(128 + frame.length, packet.length);
+
+            byte[] header = java.util.Arrays.copyOfRange(packet, 0, 128);
+            byte[] payload = java.util.Arrays.copyOfRange(packet, 128, packet.length);
 
             ByteBuffer buffer = ByteBuffer.wrap(header)
                     .order(ByteOrder.LITTLE_ENDIAN);
@@ -206,6 +213,53 @@ class EShareClientTest {
             assertEquals(Protocol.T_VIDEO, buffer.getShort());
 
             assertArrayEquals(frame, payload);
+        } finally {
+            fixture.client.close();
+        }
+    }
+
+    @Test
+    void webSocketKeepsHeaderAndPayloadAsTwoMessages() throws Exception {
+        Fixture fixture = new Fixture(Transport.WEBSOCKET);
+
+        try {
+            fixture.connect();
+
+            byte[] frame = {0, 0, 0, 1, 0x65, 9, 8, 7};
+
+            fixture.client.sendVideo(frame, false);
+
+            assertEquals(2, fixture.video().sent.size());
+            assertEquals(128, fixture.video().sent.get(0).length);
+            assertArrayEquals(frame, fixture.video().sent.get(1));
+        } finally {
+            fixture.client.close();
+        }
+    }
+
+    @Test
+    void tcpAudioPacketIsHeaderPlusPcmInOneWrite() throws Exception {
+        Fixture fixture = new Fixture();
+
+        try {
+            fixture.connect();
+
+            byte[] pcm = new byte[960];
+            pcm[0] = 5;
+
+            fixture.client.sendAudio(pcm);
+
+            FakeChannel audio = fixture.channels.get(2);
+
+            assertEquals(1, audio.sent.size());
+            assertEquals(128 + 960, audio.sent.get(0).length);
+
+            ByteBuffer buffer = ByteBuffer.wrap(audio.sent.get(0))
+                    .order(ByteOrder.LITTLE_ENDIAN);
+
+            assertEquals(960, buffer.getInt());
+            assertEquals(Protocol.T_AUDIO, buffer.getShort());
+            assertEquals(5, audio.sent.get(0)[128]);
         } finally {
             fixture.client.close();
         }
