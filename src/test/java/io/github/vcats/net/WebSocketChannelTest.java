@@ -191,7 +191,7 @@ class WebSocketChannelTest {
                     handshake(socket);
                     handler.handle(socket);
 
-                    // Mantiene la connessione disponibile dopo l'invio.
+                    // Keeps the connection available after the send.
                     Thread.sleep(1000);
 
                 } catch (Exception e) {

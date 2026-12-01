@@ -94,7 +94,7 @@ final class TcpChannel implements Channel {
                 if (rtsp) {
                     framer.feed(buffer, n, onMessage);
                 } else {
-                    // Rappresentazione reversibile dei byte, senza UTF-8.
+                    // Reversible representation of the bytes, without UTF-8.
                     onMessage.accept(
                             new String(
                                     buffer,
