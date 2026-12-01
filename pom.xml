@@ -6,9 +6,9 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>io.github.liukseek</groupId>
+    <groupId>io.github.vcats</groupId>
     <artifactId>vcats</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 
     <name>vCats</name>
     <description>Open-source wireless screen sharing client</description>

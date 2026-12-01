@@ -72,13 +72,13 @@ mvn clean package
 The resulting JAR is generated in the `target/` directory:
 
 ```text
-target/vcats-1.0.0.jar
+target/vcats-1.1.0.jar
 ```
 
 To launch the application:
 
 ```bash
-java -jar target/vcats-1.0.0.jar
+java -jar target/vcats-1.1.0.jar
 ```
 
 The JAR does not bundle ffmpeg: it must be installed separately and available on your system `PATH`.
@@ -120,7 +120,7 @@ mvn clean verify
 Run the application with a receiver PIN or IP address:
 
 ```bash
-java -jar target/vcats-1.0.0.jar <PIN|IP> [options]
+java -jar target/vcats-1.1.0.jar <PIN|IP> [options]
 ```
 
 Without arguments, the program opens the graphical interface.
@@ -128,9 +128,9 @@ Without arguments, the program opens the graphical interface.
 Examples:
 
 ```bash
-java -jar target/vcats-1.0.0.jar ABC123
-java -jar target/vcats-1.0.0.jar 192.168.1.50 --size 1280x720 --fps 24
-java -jar target/vcats-1.0.0.jar 192.168.1.50 --test
+java -jar target/vcats-1.1.0.jar ABC123
+java -jar target/vcats-1.1.0.jar 192.168.1.50 --size 1280x720 --fps 24
+java -jar target/vcats-1.1.0.jar 192.168.1.50 --test
 ```
 
 Press `Ctrl+C` to stop. The program attempts to terminate the sharing session, release the receiver and stop ffmpeg before exiting.
@@ -158,7 +158,7 @@ Press `Ctrl+C` to stop. The program attempts to terminate the sharing session, r
 Start the program without arguments to open the control window:
 
 ```bash
-java -jar target/vcats-1.0.0.jar
+java -jar target/vcats-1.1.0.jar
 ```
 
 The window is organised into cards (Connection, Video and a collapsible Advanced settings section) and offers the same settings as the command line.
