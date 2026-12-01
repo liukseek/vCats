@@ -21,6 +21,12 @@ It can be used from the command line or through a graphical interface.
 
 > **Experimental.** The protocol was reconstructed from the behaviour of the "vCastSender" Chrome extension (v3.2.1) and observations of a receiver on a local network. This project is not affiliated with or endorsed by any vendor.
 
+## Documentation
+
+- [Linux](docs/linux.md), [macOS](docs/macos.md) and [Windows](docs/windows.md) guides
+- [Protocol notes](docs/protocol.md) and [architecture](docs/architecture.md)
+- [Changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+
 ## Quick start
 
 1. Install **JDK 22 or later** and **ffmpeg** (see [Requirements](#requirements)).
@@ -36,6 +42,7 @@ The JAR runs on Windows, macOS and Linux. To build it yourself, see [Build](#bui
 
 ## Table of Contents
 
+- [Documentation](#documentation)
 - [Quick start](#quick-start)
 - [Features](#features)
 - [Requirements](#requirements)
