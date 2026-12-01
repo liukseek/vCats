@@ -297,7 +297,7 @@ With `--type manual`, someone has to accept the request on the receiver. The pro
 
 **Black or empty image on Linux**
 
-The session is probably running under Wayland. Use `--input` with a Wayland-capable capture command, or log in to an X11 session.
+On Wayland the screen can only be captured through the desktop portal: accept the system "share your screen" dialog when it appears, and make sure the packages listed in [Platform notes](#platform-notes) are installed (`gstreamer1.0-pipewire` and an `xdg-desktop-portal` backend for your desktop). If the log says the libraries are missing, it lists what to install. In an X11 session no portal is involved; if the image is still black, check that `DISPLAY` is set.
 
 **No sound on the receiver**
 
@@ -320,8 +320,7 @@ The image is read from `assets/test-kittens.jpg` (see [Assets](#assets)). If the
 - System audio capture works out of the box on Windows (WASAPI loopback). On macOS it needs a loopback device such as BlackHole, unless the ScreenCaptureKit helper is built; on Linux it needs a PulseAudio or PipeWire monitor source.
 - The control channel uses plain `ws://`, with no encryption or authentication beyond the receiver accepting the share. Use it only on trusted networks and with receivers you are authorised to use.
 - Automated unit tests cover selected components; they do not replace integration testing with a real receiver.
-- Tested with a real ViewBoard: video and audio from Windows, and video from macOS.
-- Not yet verified on real hardware: macOS audio, and everything on Linux (X11 and Wayland capture, audio capture).
+- Tested with a real ViewBoard on Windows, Linux and macOS. Audio has been checked most on Windows; on macOS it needs a loopback device such as BlackHole.
 - The protocol is reconstructed, not officially documented. Other receiver versions may behave differently.
 
 ## License
