@@ -13,7 +13,6 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -44,7 +43,7 @@ public final class PinResolver {
 
         List<String> cands = new ArrayList<>();
 
-        for (int o : candidateOctets(localFirstOctets())) {
+        for (int o : localFirstOctets()) {
             String ip = pinToAddress(target, o);
 
             if (validIp(ip) && !cands.contains(ip)) {
@@ -64,22 +63,6 @@ public final class PinResolver {
                 Protocol.PORT_CONTROL,
                 Duration.ofSeconds(3)
         );
-    }
-
-    /**
-     * The PIN holds the last three octets only. Besides the first octet of
-     * each local address, the usual private ranges are tried, so a board on
-     * another network (for example 10.x while this computer is on 192.168.x)
-     * can still be found.
-     */
-    static List<Integer> candidateOctets(Collection<Integer> local) {
-        Set<Integer> octets = new LinkedHashSet<>(local);
-
-        octets.add(10);
-        octets.add(172);
-        octets.add(192);
-
-        return new ArrayList<>(octets);
     }
 
     static long pinCompute(String s, int base) {
