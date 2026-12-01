@@ -193,7 +193,7 @@ The window is organised into cards (Connection, Video and a collapsible Advanced
 3. **Transport selection.** The client checks the available cast transports and selects WebSocket or plain TCP. The transport can also be forced using `--raw` or `--ws`.
 4. **Cast channel.** An RTSP-like exchange negotiates the session: `OPTIONS` for keep-alive, `SETUP` to start and `TEARDOWN` to end. The receiver's response is used to determine whether sharing is accepted.
 5. **Video.** ffmpeg captures the screen and encodes H.264 with access unit delimiters. The client splits the stream into access units, sends the SPS/PPS configuration first and then the video frames, each preceded by a 128-byte header containing payload length, type and timestamp.
-6. **Audio (optional).** A second capture process produces raw PCM (48 kHz, stereo, signed 16-bit). The client splits it into 20 ms packets and sends each one on the audio channel with the same 128-byte header, using the audio packet type.
+6. **Audio (optional).** A second capture process produces raw PCM, converted by ffmpeg to 24 kHz, mono, signed 16-bit. The client cuts it into 20 ms packets (960 bytes) and sends them as plain TCP, with no header, to the audio port 25123 of the receiver, which plays them. Other formats (`pcm`, `pcm44`, `mono`, `aac`) go on the EShare audio channel with the 128-byte header instead; see [Audio](#audio).
 
 ### Ports
 
@@ -264,11 +264,11 @@ Audio is optional and experimental. It is enabled with `--audio` (or the "Share 
 | --- | --- | --- |
 | Windows | WASAPI loopback of the default output through a small helper (built automatically with the `csc.exe` that ships with Windows); falls back to an ffmpeg `dshow` loopback device | Nothing to install. Silence is sent while nothing is playing, so the stream keeps a steady clock |
 | macOS | ScreenCaptureKit helper `native/macos/vcats-audio` if present, otherwise ffmpeg `avfoundation` on a loopback device | macOS 13 or later and Screen Recording permission for the helper, or a loopback device such as BlackHole |
-| Linux | ffmpeg `pulse` on the monitor of the default output | PulseAudio or PipeWire with the PulseAudio compatibility layer |
+| Linux | ffmpeg `pulse` on the monitor source of the default output (picked from `pactl list short sources`) | PulseAudio, or PipeWire with `pipewire-pulse` and `pulseaudio-utils`. In a virtual machine, add a sound device. If no monitor exists, or ffmpeg exits at once, the reason is logged and the share continues without sound |
 
 Use `--audio-device NAME` to choose a device explicitly: a DirectShow device name on Windows, an AVFoundation audio device index or name on macOS, a PulseAudio source name on Linux (for example `alsa_output.pci-0000_00_1f.3.analog-stereo.monitor`). On Windows the device names are listed by `ffmpeg -list_devices true -f dshow -i dummy`, on macOS by `ffmpeg -f avfoundation -list_devices true -i ""`, on Linux by `pactl list short sources`.
 
-`--audio-cycle` plays the test tone in every format for 12 seconds each, announcing the format in the log, so you can hear which one the board accepts. If the board stays silent, the audio format it expects may differ from the default. Try `--audio-format` (or "Audio format" in the advanced settings): `pcm` (48 kHz stereo, default), `pcm44` (44.1 kHz), `mono` or `aac` (AAC-LC in ADTS frames). While sharing, the log prints every 5 seconds how many audio packets were sent and the peak level (`peak level 0%` means the capture itself is silent), and the first messages the board sends back on the audio and video channels, which usually show whether it accepted the stream.
+The default format is `pcm24`: raw PCM, 24 kHz, mono, signed 16-bit, sent as plain TCP to port 25123 of the board, which was confirmed to play on a real board. `--audio-cycle` plays a 440 Hz test tone in every format for 12 seconds each, announcing the format in the log, so you can hear which one a different receiver accepts. Other values for `--audio-format` (or "Audio format" in the advanced settings): `pcm` (48 kHz stereo), `pcm44` (44.1 kHz), `mono` (48 kHz) or `aac` (AAC-LC in ADTS frames); these use the EShare audio channel. While sharing, the log prints every 5 seconds how many audio packets were sent and the peak level (`peak level 0%` means the capture itself is silent), and the first messages the board sends back on the audio and video channels.
 
 With `--test --audio` a 440 Hz test tone is sent instead of the system audio, to check the audio path without any capture device.
 
@@ -316,12 +316,12 @@ The image is read from `assets/test-kittens.jpg` (see [Assets](#assets)). If the
 ## Limitations
 
 - Sender only: there is no receiver implementation.
-- Audio is experimental. It is sent as raw PCM (48 kHz, stereo, 16-bit) in 20 ms packets, a format taken from the macOS helper and not yet confirmed against a real receiver. Audio and video are not explicitly synchronised.
-- System audio capture needs a loopback source on Windows and macOS (Stereo Mix, a virtual cable or BlackHole); it is not available from the operating system alone.
+- Audio is experimental. By default it is sent as raw 24 kHz mono PCM to port 25123 of the board (tested on one ViewBoard); other receivers may expect another format, see `--audio-cycle`. Audio and video are not explicitly synchronised.
+- System audio capture works out of the box on Windows (WASAPI loopback). On macOS it needs a loopback device such as BlackHole, unless the ScreenCaptureKit helper is built; on Linux it needs a PulseAudio or PipeWire monitor source.
 - The control channel uses plain `ws://`, with no encryption or authentication beyond the receiver accepting the share. Use it only on trusted networks and with receivers you are authorised to use.
 - Automated unit tests cover selected components; they do not replace integration testing with a real receiver.
-- Hardware testing with a real ViewBoard is still pending.
-- The macOS and Linux code paths, including audio capture, have not been tested on real hardware.
+- Tested with a real ViewBoard: video and audio from Windows, and video from macOS.
+- Not yet verified on real hardware: macOS audio, and everything on Linux (X11 and Wayland capture, audio capture).
 - The protocol is reconstructed, not officially documented. Other receiver versions may behave differently.
 
 ## License

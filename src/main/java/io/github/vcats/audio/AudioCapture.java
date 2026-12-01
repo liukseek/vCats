@@ -31,6 +31,27 @@ public final class AudioCapture implements AutoCloseable {
                 ? List.of(builders.get(0).start())
                 : ProcessBuilder.startPipeline(builders);
 
+        // A bad device or missing sound server makes ffmpeg exit at once;
+        // say so instead of silently sending nothing.
+        try {
+            Thread.sleep(700);
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        for (Process process : processes) {
+            if (!process.isAlive() && process.exitValue() != 0) {
+                int code = process.exitValue();
+                close();
+
+                throw new IOException(
+                        "the audio capture stopped right away (exit code "
+                                + code + "), see the messages above"
+                );
+            }
+        }
+
         running.set(true);
 
         Log.info("audio capture started: "
