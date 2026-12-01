@@ -229,7 +229,7 @@ public final class WebSocketChannel implements Channel, WebSocket.Listener {
                 bin.write(chunk, 0, chunk.length);
 
                 if (last) {
-                    // Conversione reversibile: un byte per carattere.
+                    // Reversible conversion: one byte per character.
                     message = bin.toString(StandardCharsets.ISO_8859_1);
                     bin.reset();
                 }

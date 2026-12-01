@@ -74,7 +74,7 @@ final class RtspFramer {
 
             consume(messageLength);
 
-            // ISO-8859-1 conserva esattamente la corrispondenza byte-carattere.
+            // ISO-8859-1 maps every byte to exactly one character and back.
             onMessage.accept(
                     new String(message, StandardCharsets.ISO_8859_1)
             );
