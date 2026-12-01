@@ -22,6 +22,7 @@ It can be used from the command line or through a graphical interface.
 - [Build](#build)
 - [Testing](#testing)
 - [Usage](#usage)
+  - [Logging](#logging)
 - [Graphical interface](#graphical-interface)
 - [How it works](#how-it-works)
 - [Project structure](#project-structure)
@@ -38,11 +39,12 @@ It can be used from the command line or through a graphical interface.
   - **WebSocket**, as used by the Chrome extension.
   - **Plain TCP**, as exposed by the native PC receiver.
 - Screen capture and H.264 encoding through the system `ffmpeg` on Windows, Linux and macOS. The screen is fitted to the chosen resolution without distortion, with black bars when the aspect ratio differs.
-- Optional system audio sharing (`--audio`, experimental) on Windows, Linux and macOS. See [Audio](#audio).
+- Screen capture on Wayland through the desktop portal (PipeWire), written in Java. On macOS the Screen Recording permission is checked and requested.
+- Optional system audio sharing (`--audio`). Windows captures the default output with WASAPI loopback, with no Stereo Mix or virtual cable. The default format is 24 kHz mono PCM sent to port 25123 of the receiver, which was confirmed on a real board. Several other formats can be tried with `--audio-format` and `--audio-cycle`. See [Audio](#audio).
 - Supports both user-initiated sharing and receiver-initiated invitations.
 - Test mode that sends a slowly panning photo of kittens instead of the desktop.
 - Graphical control window built with Swing, featuring light and dark themes.
-- Session lifecycle management, connection monitoring and structured logging.
+- Session lifecycle management, connection monitoring and a log with levels (debug, info, warn, error). See [Logging](#logging).
 
 ## Requirements
 
@@ -83,7 +85,7 @@ java -jar target/vcats-1.1.0.jar
 
 The JAR does not bundle ffmpeg: it must be installed separately and available on your system `PATH`.
 
-The project can also be imported and built directly in IntelliJ IDEA. The entry point is `main.Main`.
+The project can also be imported and built directly in IntelliJ IDEA. The entry point is `io.github.vcats.Main`.
 
 ## Testing
 
@@ -91,11 +93,15 @@ vCats includes automated unit tests written with **JUnit 5**.
 
 The tests cover:
 
-- Command-line options and default configuration.
-- FFmpeg argument parsing.
+- Command-line options, default configuration and `--help` handling.
+- FFmpeg argument parsing and the audio source selection.
 - H.264 NAL unit parsing.
 - H.264 access unit splitting, including chunk boundaries and size limits.
+- RTSP message framing and the WebSocket channel.
+- The EShare client (connect, setup, decisions, video and audio packets, lost connections).
+- Audio packetising, including AAC (ADTS) frame parsing, and the reconnecting audio sender.
 - PIN computation, address conversion and IPv4 validation.
+- The session lifecycle and the log levels.
 
 Run the tests with:
 
@@ -135,6 +141,17 @@ java -jar target/vcats-1.1.0.jar 192.168.1.50 --test
 
 Press `Ctrl+C` to stop. The program attempts to terminate the sharing session, release the receiver and stop ffmpeg before exiting.
 
+### Logging
+
+Messages go to the console and to the log area of the window. Normal messages look like `[vcast] text`; warnings and errors add the level, for example `[vcast] WARN audio disabled: ...`. The level that is shown is `info` by default and can be changed with a system property or an environment variable:
+
+```bash
+java -Dvcats.log=warn -jar target/vcats-1.1.0.jar <PIN|IP>
+VCATS_LOG=debug java -jar target/vcats-1.1.0.jar <PIN|IP>
+```
+
+The accepted values are `debug`, `info`, `warn` and `error`.
+
 ### Options
 
 | Option | Default | Description |
@@ -150,6 +167,9 @@ Press `Ctrl+C` to stop. The program attempts to terminate the sharing session, r
 | `--test` | Off | Send the kitten test image instead of the screen (and a test tone with `--audio`) |
 | `--audio` | Off | Share the system audio (experimental) |
 | `--audio-device NAME` | Automatic | Audio capture device; implies `--audio`. See [Audio](#audio) |
+| `--audio-format FORMAT` | `pcm24` | `pcm24`, `pcm`, `pcm44`, `mono` or `aac`; implies `--audio`. See [Audio](#audio) |
+| `--audio-cycle` | Off | Plays a 440 Hz test tone in every audio format, 12 seconds each, to find the one the receiver plays; implies `--audio` |
+| `--help`, `-h` | | Print the options and exit |
 | `--raw` | Automatic | Force the plain TCP transport |
 | `--ws` | Automatic | Force the WebSocket transport |
 
@@ -177,6 +197,7 @@ The window is organised into cards (Connection, Video and a collapsible Advanced
 | ffmpeg | `--ffmpeg` | Advanced settings. Path to the executable |
 | Custom ffmpeg input | `--input` | Advanced settings. Leave empty to capture the screen |
 | Audio device | `--audio-device` | Advanced settings. Leave empty to detect it automatically |
+| Audio format | `--audio-format` | Advanced settings. Defaults to PCM 24 kHz mono on the board's port 25123 |
 
 - **Start** validates the settings, locks the form and starts the session. Invalid values and connection errors are displayed above the log.
 - **Stop** ends the share and releases the receiver.
@@ -210,35 +231,36 @@ The control channel always uses WebSocket, regardless of the selected cast trans
 
 ## Project structure
 
-Java sources are under `src/main/java/io/github/vcats/`, automated tests under `src/test/java/`. Platform helpers (Swift, C#) are under `src/main/native/`. Images are stored in `assets/`.
+Java sources are under `src/main/java/io/github/vcats/`, automated tests under `src/test/java/`, notes and guides under `docs/`, and images in `assets/`. `src/main/native/` holds the small programs that Java starts as separate processes to capture audio: the Swift helper for macOS (built by hand, see [Audio](#audio)) and the C# helper for Windows (built automatically on first use with the `csc.exe` that ships with Windows).
 
 ```text
-assets/
-├── logo.png
-├── logo-readme.png
-└── test-kittens.jpg
-
+assets/                    Logo and test image
+docs/                      Protocol notes and platform guides
 src/
 ├── main/
 │   ├── java/io/github/vcats/
 │   │   ├── Main.java
 │   │   ├── config/        Options, Bitrate
 │   │   ├── util/          Log, AppPaths, Processes, MacPermissions
-│   │   ├── audio/         AudioCapture, AudioSource, AudioPump, LoopbackHelper
+│   │   ├── audio/         AudioCapture, AudioFormat, AudioSource, AudioPump, LoopbackHelper
 │   │   ├── ui/            ControlWindow, OptionsForm, LogPanel, theme/, widget/
-│   │   ├── net/           Channel, WebSocketChannel, TcpChannel, Transport
+│   │   ├── net/           Channel, WebSocketChannel, TcpChannel, Transport, ReconnectingSender
 │   │   ├── protocol/      Protocol, PinResolver, ControlClient, EShareClient
 │   │   ├── media/         Ffmpeg, WaylandCapture, VideoPump, AuSplitter, H264
 │   │   └── session/       CastRunner, CastSession, Phase
-│   └── native/            Platform helpers that Java starts as separate processes
+│   └── native/            Programs started as separate processes
 │       ├── macos/         SystemAudioCapture.swift
 │       └── windows/       vcats-loopback.cs (system audio)
 └── test/
     └── java/io/github/vcats/
+        ├── MainTest
+        ├── audio/         AudioPumpTest, AudioSourceTest
         ├── config/        OptionsTest
         ├── media/         AuSplitterTest, FfmpegTest, H264Test
-        ├── net/           RtspFramerTest, WebSocketChannelTest
-        └── protocol/      EShareClientTest, PinResolverTest
+        ├── net/           ReconnectingSenderTest, RtspFramerTest, WebSocketChannelTest
+        ├── protocol/      EShareClientTest, PinResolverTest
+        ├── session/       CastSessionTest
+        └── util/          LogTest
 ```
 
 ### Assets
