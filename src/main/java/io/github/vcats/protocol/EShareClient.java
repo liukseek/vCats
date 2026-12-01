@@ -381,30 +381,13 @@ public final class EShareClient {
         }
 
         synchronized (videoLock) {
-            sendPacket(channel, header(
+            channel.sendBinary(header(
                     annexB.length,
                     config ? Protocol.T_CONFIG : Protocol.T_VIDEO
-            ), annexB);
+            ));
+
+            channel.sendBinary(annexB);
         }
-    }
-
-    /**
-     * Header and payload go out as one write on TCP, which is a byte stream,
-     * so a packet takes one system call and one network segment instead of
-     * two. A WebSocket keeps them as two messages, as before.
-     */
-    private void sendPacket(Channel channel, byte[] header, byte[] payload) {
-        if (transport == Transport.TCP) {
-            byte[] packet = new byte[header.length + payload.length];
-            System.arraycopy(header, 0, packet, 0, header.length);
-            System.arraycopy(payload, 0, packet, header.length, payload.length);
-
-            channel.sendBinary(packet);
-            return;
-        }
-
-        channel.sendBinary(header);
-        channel.sendBinary(payload);
     }
 
     public void sendAudio(byte[] pcm) {
@@ -417,7 +400,8 @@ public final class EShareClient {
         }
 
         synchronized (audioLock) {
-            sendPacket(channel, header(pcm.length, Protocol.T_AUDIO), pcm);
+            channel.sendBinary(header(pcm.length, Protocol.T_AUDIO));
+            channel.sendBinary(pcm);
         }
     }
 
