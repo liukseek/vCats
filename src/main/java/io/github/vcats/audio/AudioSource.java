@@ -195,7 +195,7 @@ final class AudioSource {
         return fromDevice(o, device);
     }
 
-    private static List<String> linux(Options o) {
+    private static List<String> linux(Options o) throws IOException {
         return fromDevice(o, linuxMonitor());
     }
 
@@ -222,28 +222,87 @@ final class AudioSource {
         return fromDevice(o, index);
     }
 
-    private static String linuxMonitor() {
+    private static final String LINUX_AUDIO_HINT =
+            "no audio output to capture (no PulseAudio/PipeWire monitor "
+                    + "source). In a virtual machine add a sound device. On "
+                    + "Debian/Ubuntu install: sudo apt install pipewire-pulse "
+                    + "pulseaudio-utils. Check with: pactl list short sources "
+                    + "(use --audio-device NAME to choose a source)";
+
+    private static String linuxMonitor() throws IOException {
+        String defaultSink = null;
+        String sources;
+
         try {
-            Processes.Result result = Processes.run(
+            Processes.Result sink = Processes.run(
                     List.of("pactl", "get-default-sink"),
                     3
             );
 
-            String sink = result.output().trim();
-
-            if (result.exitCode() == 0
-                    && !sink.isEmpty()
-                    && sink.indexOf('\n') < 0) {
-                return sink + ".monitor";
+            if (sink.exitCode() == 0) {
+                defaultSink = sink.output().trim();
             }
+
+            Processes.Result list = Processes.run(
+                    List.of("pactl", "list", "short", "sources"),
+                    3
+            );
+
+            if (list.exitCode() != 0) {
+                throw new IOException(LINUX_AUDIO_HINT);
+            }
+
+            sources = list.output();
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            throw new IOException("interrupted");
 
-        } catch (IOException ignored) {
+        } catch (IOException e) {
+            if (e.getMessage() != null
+                    && e.getMessage().startsWith("no audio output")) {
+                throw e;
+            }
+
+            // pactl is not installed: let ffmpeg ask the sound server itself.
+            Log.info("pactl not found, using the default monitor source");
+            return "@DEFAULT_MONITOR@";
         }
 
-        return "@DEFAULT_MONITOR@";
+        String monitor = pickMonitor(sources, defaultSink);
+
+        if (monitor == null) {
+            throw new IOException(LINUX_AUDIO_HINT);
+        }
+
+        return monitor;
+    }
+
+    /**
+     * Picks the monitor source from the output of "pactl list short sources":
+     * the one of the default sink if present, otherwise the first monitor.
+     */
+    static String pickMonitor(String sources, String defaultSink) {
+        String first = null;
+
+        for (String line : sources.split("\\R")) {
+            String[] columns = line.split("\\s+");
+
+            if (columns.length < 2 || !columns[1].endsWith(".monitor")) {
+                continue;
+            }
+
+            if (defaultSink != null && !defaultSink.isEmpty()
+                    && columns[1].equals(defaultSink + ".monitor")) {
+                return columns[1];
+            }
+
+            if (first == null) {
+                first = columns[1];
+            }
+        }
+
+        return first;
     }
 
     private static String windowsLoopbackDevice(String ffmpeg) {
