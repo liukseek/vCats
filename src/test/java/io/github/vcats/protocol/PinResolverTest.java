@@ -80,4 +80,22 @@ class PinResolverTest {
         assertFalse(PinResolver.validIp(""));
         assertFalse(PinResolver.validIp(null));
     }
+
+    @Test
+    void shouldTryLocalOctetsFirstThenThePrivateRanges() {
+        assertEquals(
+                java.util.List.of(192, 10, 172),
+                PinResolver.candidateOctets(java.util.List.of(192))
+        );
+
+        assertEquals(
+                java.util.List.of(10, 172, 192),
+                PinResolver.candidateOctets(java.util.List.of())
+        );
+
+        assertEquals(
+                java.util.List.of(100, 10, 172, 192),
+                PinResolver.candidateOctets(java.util.List.of(100))
+        );
+    }
 }
