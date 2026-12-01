@@ -99,7 +99,7 @@ public final class ControlClient {
                 if (!closed.get()
                         && !disconnected.get()
                         && pongAt < sent) {
-                    Log.info("heartbeat got no reply");
+                    Log.warn("heartbeat got no reply");
                     onDisconnect();
                 }
             }, 2, TimeUnit.SECONDS);
@@ -117,7 +117,7 @@ public final class ControlClient {
         if (closed.get()) return;
 
         if (disconnected.compareAndSet(false, true)) {
-            Log.info("control connection lost");
+            Log.warn("control connection lost");
             timer.shutdownNow();
             notifyEvent("disconnect");
         }
@@ -201,7 +201,7 @@ public final class ControlClient {
         try {
             events.accept(event);
         } catch (RuntimeException e) {
-            Log.info("control event callback error: " + e);
+            Log.warn("control event callback error: " + e);
         }
     }
 

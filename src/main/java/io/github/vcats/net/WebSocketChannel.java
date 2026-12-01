@@ -187,7 +187,7 @@ public final class WebSocketChannel implements Channel, WebSocket.Listener {
             }
 
         } catch (RuntimeException e) {
-            Log.info(name + " text message error: " + e);
+            Log.warn(name + " text message error: " + e);
             fail(e);
 
         } finally {
@@ -240,7 +240,7 @@ public final class WebSocketChannel implements Channel, WebSocket.Listener {
             }
 
         } catch (RuntimeException e) {
-            Log.info(name + " binary message error: " + e);
+            Log.warn(name + " binary message error: " + e);
             fail(e);
 
         } finally {
@@ -270,7 +270,7 @@ public final class WebSocketChannel implements Channel, WebSocket.Listener {
     }
 
     private void fail(Throwable error) {
-        Log.info(name + " connection failure: " + error);
+        Log.warn(name + " connection failure: " + error);
 
         closed.set(true);
         clearBuffers();
@@ -298,7 +298,7 @@ public final class WebSocketChannel implements Channel, WebSocket.Listener {
             try {
                 onClose.run();
             } catch (RuntimeException e) {
-                Log.info(name + " close callback error: " + e);
+                Log.warn(name + " close callback error: " + e);
             }
         }
     }

@@ -49,7 +49,7 @@ public final class AudioPump implements Runnable {
             try {
                 onEnd.run();
             } catch (RuntimeException e) {
-                Log.info("AudioPump: end callback error: " + e);
+                Log.warn("AudioPump: end callback error: " + e);
             }
         }
     }

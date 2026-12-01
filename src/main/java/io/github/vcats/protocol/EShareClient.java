@@ -206,12 +206,12 @@ public final class EShareClient {
         );
 
         if (lossNotified.compareAndSet(false, true)) {
-            Log.info("EShare: channel connection lost");
+            Log.warn("EShare: channel connection lost");
 
             try {
                 onLost.run();
             } catch (RuntimeException e) {
-                Log.info("EShare: disconnect callback error: " + e);
+                Log.warn("EShare: disconnect callback error: " + e);
             }
         }
     }
