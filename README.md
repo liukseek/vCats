@@ -7,6 +7,12 @@
   <strong>Screen sharing for ViewBoard / vCast receivers</strong>
 </p>
 
+<p align="center">
+  <a href="https://github.com/liukseek/vCats/releases"><img src="https://img.shields.io/github/v/release/liukseek/vCats" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/liukseek/vCats" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Java-22%2B-blue" alt="Java 22 or later">
+</p>
+
 ---
 
 vCats is a command-line screen-sharing client written in Java for ViewBoard / vCast (EShare-compatible) receivers. It discovers receivers using a PIN or IP address, requests permission to share the screen and streams the desktop as H.264 video.
@@ -15,8 +21,22 @@ It can be used from the command line or through a graphical interface.
 
 > **Experimental.** The protocol was reconstructed from the behaviour of the "vCastSender" Chrome extension (v3.2.1) and observations of a receiver on a local network. This project is not affiliated with or endorsed by any vendor.
 
+## Quick start
+
+1. Install **JDK 22 or later** and **ffmpeg** (see [Requirements](#requirements)).
+2. Download `vcats-<version>.jar` from the [latest release](https://github.com/liukseek/vCats/releases/latest).
+3. Open the window, or give the receiver's PIN or IP address:
+
+```bash
+java -jar vcats-1.1.0.jar
+java -jar vcats-1.1.0.jar 192.168.1.50 --audio
+```
+
+The JAR runs on Windows, macOS and Linux. To build it yourself, see [Build](#build).
+
 ## Table of Contents
 
+- [Quick start](#quick-start)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Build](#build)
