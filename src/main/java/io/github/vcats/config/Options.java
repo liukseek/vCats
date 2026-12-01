@@ -149,6 +149,16 @@ public final class Options {
         return copy;
     }
 
+    private static final java.util.Set<String> VALUE_OPTIONS = java.util.Set.of(
+            "--name", "--type", "--ffmpeg", "--input", "--bitrate", "--fps",
+            "--size", "--audio-device", "--audio-format"
+    );
+
+    /** True for options that are followed by a value. */
+    public static boolean takesValue(String arg) {
+        return VALUE_OPTIONS.contains(arg);
+    }
+
     public static String checkType(String type) {
         if (!type.equals("manual") && !type.equals("invited")) {
             throw new IllegalArgumentException(
