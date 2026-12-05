@@ -1,414 +1,548 @@
+# vCats
+
+### Open-source wireless screen sharing for ViewBoard / vCast receivers
 
 <p align="center">
-  <img src="assets/logo-readme.png" alt="vCats" width="260">
+  <a href="https://github.com/liukseek/vCats">
+    <img src="https://img.shields.io/badge/Project-vCats-222222?style=for-the-badge&logo=github&logoColor=white" alt="GitHub">
+  </a>
+  <img src="https://img.shields.io/badge/Java-22-orange?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 22">
+  <img src="https://img.shields.io/badge/Maven-3.9+-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white" alt="Maven">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License">
 </p>
 
 <p align="center">
-  <strong>Screen sharing for ViewBoard / vCast receivers</strong>
-</p>
-
-<p align="center">
-  <a href="https://github.com/liukseek/vCats/releases"><img src="https://img.shields.io/github/v/release/liukseek/vCats" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/liukseek/vCats" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/Java-22%2B-blue" alt="Java 22 or later">
+  <img src="https://img.shields.io/badge/Windows-Supported-0078D6?style=flat-square&logo=windows" alt="Windows">
+  <img src="https://img.shields.io/badge/macOS-Supported-000000?style=flat-square&logo=apple" alt="macOS">
+  <img src="https://img.shields.io/badge/Linux-Experimental-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux">
+  <img src="https://img.shields.io/badge/Status-Experimental-yellow?style=flat-square" alt="Experimental">
 </p>
 
 ---
 
-vCats is a command-line screen-sharing client written in Java for ViewBoard / vCast (EShare-compatible) receivers. It discovers receivers using a PIN or IP address, requests permission to share the screen and streams the desktop as H.264 video.
+## Overview
 
-It can be used from the command line or through a graphical interface.
+**vCats** is an open-source wireless screen-sharing client written in Java.
 
-> **Experimental.** The protocol was reconstructed from the behaviour of the "vCastSender" Chrome extension (v3.2.1) and observations of a receiver on a local network. This project is not affiliated with or endorsed by any vendor.
+It allows users to mirror their computer screen to compatible **ViewBoard / vCast (EShare-compatible) receivers**, without relying on the official sender application.
 
-## Documentation
+Simply enter the receiver's PIN or IP address, configure your video settings and start sharing.
 
-- [Linux](docs/linux.md), [macOS](docs/macos.md) and [Windows](docs/windows.md) guides
-- [Protocol notes](docs/protocol.md) and [architecture](docs/architecture.md)
-- [Changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+Under the hood, vCats handles receiver discovery, connection negotiation, video encoding and streaming through a reconstructed communication protocol.
 
-## Quick start
-
-1. Install **JDK 22 or later** and **ffmpeg** (see [Requirements](#requirements)).
-2. Download `vcats-<version>.jar` from the [latest release](https://github.com/liukseek/vCats/releases/latest).
-3. Open the window, or give the receiver's PIN or IP address:
-
-```bash
-java -jar vcats-1.1.0.jar
-java -jar vcats-1.1.0.jar 192.168.1.50 --audio
-```
-
-The JAR runs on Windows, macOS and Linux. To build it yourself, see [Build](#build).
-
-## Table of Contents
-
-- [Documentation](#documentation)
-- [Quick start](#quick-start)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Build](#build)
-- [Testing](#testing)
-- [Usage](#usage)
-  - [Logging](#logging)
-- [Graphical interface](#graphical-interface)
-- [How it works](#how-it-works)
-- [Project structure](#project-structure)
-- [Platform notes](#platform-notes)
-- [Troubleshooting](#troubleshooting)
-- [Limitations](#limitations)
-- [Tested receivers](#tested-receivers)
-- [License](#license)
+> [!IMPORTANT]
+> vCats is an experimental project. Protocol compatibility may vary depending on the receiver model and firmware version.
 
 ## Features
 
-- Discovers receivers using a 6-character PIN or connects directly to an IPv4 address.
-- Control channel with device identification, receiver properties and heartbeat.
-- Two cast transports, selected automatically or forced from the command line:
-  - **WebSocket**, as used by the Chrome extension.
-  - **Plain TCP**, as exposed by the native PC receiver.
-- Screen capture and H.264 encoding through the system `ffmpeg` on Windows, Linux and macOS. The screen is fitted to the chosen resolution without distortion, with black bars when the aspect ratio differs.
-- Screen capture on Wayland through the desktop portal (PipeWire), written in Java. On macOS the Screen Recording permission is checked and requested.
-- Optional system audio sharing (`--audio`). Windows captures the default output with WASAPI loopback, with no Stereo Mix or virtual cable. The default format is 24 kHz mono PCM sent to port 25123 of the receiver, which was confirmed on a real board. Several other formats can be tried with `--audio-format` and `--audio-cycle`. See [Audio](#audio).
-- Supports both user-initiated sharing and receiver-initiated invitations.
-- Test mode that sends a slowly panning photo of kittens instead of the desktop.
-- Graphical control window built with Swing, featuring light and dark themes.
-- Session lifecycle management, connection monitoring and a log with levels (debug, info, warn, error). See [Logging](#logging).
+| Feature | Description |
+|---|---|
+| Receiver discovery | Connect using a 6-character PIN or an IP address |
+| Wireless streaming | Stream your desktop over the local network |
+| H.264 encoding | Video encoding powered by FFmpeg |
+| Multiple transports | Automatic selection between WebSocket and native TCP |
+| Graphical interface | Java Swing interface with light and dark themes |
+| Command-line support | Control the application through terminal arguments |
+| Video configuration | Customize resolution, frame rate and bitrate |
+| Test mode | Test the connection without sharing your desktop |
+| Live logging | Monitor connection and streaming events |
+| Session management | Start and stop sharing with session cleanup |
+
+## Graphical interface
+
+vCats includes a lightweight graphical interface built entirely with **Java Swing**.
+
+No additional UI frameworks are required.
+
+The interface provides:
+
+- Connection configuration.
+- Device name customization.
+- Manual and invited sharing modes.
+- Automatic, WebSocket and TCP transport selection.
+- Resolution, FPS and bitrate configuration.
+- Advanced FFmpeg settings.
+- Test mode.
+- Live connection logs.
+- Start and Stop controls.
+- Light and dark themes.
 
 ## Requirements
 
-- **JDK 22** or later.
-- **Maven 3.9** or later (required to build the project).
-- **ffmpeg** available on the system `PATH`, or specified using `--ffmpeg`.
-- Sender and receiver connected to the **same local network**.
+Before running vCats, make sure the following dependencies are installed.
 
-The program checks for ffmpeg at startup and, if it is missing, prints the installation command for the current system:
+| Requirement | Version |
+|---|---|
+| Java JDK | 22 or later |
+| Apache Maven | 3.9 or later |
+| FFmpeg | Latest available version |
+| Network | Sender and receiver on the same local network |
 
-| System | Install command |
-| --- | --- |
-| Windows | `winget install Gyan.FFmpeg` |
-| macOS | `brew install ffmpeg` |
-| Linux | `sudo apt install ffmpeg` |
+> [!NOTE]
+> FFmpeg is required for screen capture and video encoding. It is not bundled with the vCats JAR.
 
-## Build
+## Installation
 
-The project uses Maven to compile the Java sources and package them into an executable JAR.
+### 1. Install FFmpeg
 
-From the project root, run:
+FFmpeg is used to capture the desktop and encode video into H.264.
+
+Choose the command corresponding to your operating system.
+
+**Windows**
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+**macOS**
+
+```bash
+brew install ffmpeg
+```
+
+**Linux (Debian / Ubuntu)**
+
+```bash
+sudo apt update
+sudo apt install ffmpeg
+```
+
+Verify the installation:
+
+```bash
+ffmpeg -version
+```
+
+Make sure FFmpeg is available through your system `PATH`.
+
+### 2. Clone the repository
+
+Download the source code:
+
+```bash
+git clone https://github.com/liukseek/vCats.git
+cd vCats
+```
+
+### 3. Build the project
+
+Compile the source code and generate the executable JAR:
 
 ```bash
 mvn clean package
 ```
 
-The resulting JAR is generated in the `target/` directory:
+The generated JAR will be located at:
 
 ```text
-target/vcats-1.1.0.jar
+target/vcats-1.0.0.jar
 ```
 
-To launch the application:
+### 4. Launch vCats
+
+Start the graphical interface:
 
 ```bash
-java -jar target/vcats-1.1.0.jar
+java -jar target/vcats-1.0.0.jar
 ```
 
-The JAR does not bundle ffmpeg: it must be installed separately and available on your system `PATH`.
-
-The project can also be imported and built directly in IntelliJ IDEA. The entry point is `io.github.vcats.Main`.
-
-## Testing
-
-vCats includes automated unit tests written with **JUnit 5**.
-
-The tests cover:
-
-- Command-line options, default configuration and `--help` handling.
-- FFmpeg argument parsing and the audio source selection.
-- H.264 NAL unit parsing.
-- H.264 access unit splitting, including chunk boundaries and size limits.
-- RTSP message framing and the WebSocket channel.
-- The EShare client (connect, setup, decisions, video and audio packets, lost connections).
-- Audio packetising, including AAC (ADTS) frame parsing, and the reconnecting audio sender.
-- PIN computation, address conversion and IPv4 validation.
-- The session lifecycle and the log levels.
-
-Run the tests with:
-
-```bash
-mvn test
-```
-
-To run a specific test class:
-
-```bash
-mvn -Dtest=PinResolverTest test
-```
-
-To perform a clean build and run the complete verification lifecycle:
-
-```bash
-mvn clean verify
-```
+The application is now ready to use.
 
 ## Usage
 
-Run the application with a receiver PIN or IP address:
+vCats supports two operating modes:
+
+- Graphical interface, recommended for most users.
+- Command-line interface, intended for advanced users and automation.
+
+### Graphical mode
+
+Run the application without arguments:
 
 ```bash
-java -jar target/vcats-1.1.0.jar <PIN|IP> [options]
+java -jar target/vcats-1.0.0.jar
 ```
 
-Without arguments, the program opens the graphical interface.
+Enter the receiver's PIN or IP address, configure the desired settings and click **Start**.
 
-Examples:
+### Command-line mode
+
+The general syntax is:
 
 ```bash
-java -jar target/vcats-1.1.0.jar ABC123
-java -jar target/vcats-1.1.0.jar 192.168.1.50 --size 1280x720 --fps 24
-java -jar target/vcats-1.1.0.jar 192.168.1.50 --test
+java -jar target/vcats-1.0.0.jar <PIN|IP> [options]
 ```
 
-Press `Ctrl+C` to stop. The program attempts to terminate the sharing session, release the receiver and stop ffmpeg before exiting.
-
-### Logging
-
-Messages go to the console and to the log area of the window. Normal messages look like `[vcast] text`; warnings and errors add the level, for example `[vcast] WARN audio disabled: ...`. The level that is shown is `info` by default and can be changed with a system property or an environment variable:
+**Connect using a receiver PIN:**
 
 ```bash
-java -Dvcats.log=warn -jar target/vcats-1.1.0.jar <PIN|IP>
-VCATS_LOG=debug java -jar target/vcats-1.1.0.jar <PIN|IP>
+java -jar target/vcats-1.0.0.jar ABC123
 ```
 
-The accepted values are `debug`, `info`, `warn` and `error`.
+**Connect using an IP address:**
 
-### Options
+```bash
+java -jar target/vcats-1.0.0.jar 192.168.1.50
+```
+
+**Customize resolution and frame rate:**
+
+```bash
+java -jar target/vcats-1.0.0.jar 192.168.1.50 --size 1280x720 --fps 24
+```
+
+**Test the connection without sharing your desktop:**
+
+```bash
+java -jar target/vcats-1.0.0.jar 192.168.1.50 --test
+```
+
+Press `Ctrl+C` to stop the session.
+
+## Command-line options
 
 | Option | Default | Description |
-| --- | --- | --- |
-| `<PIN\|IP>` | Required | Receiver PIN (6 characters) or IPv4 address |
-| `--name NAME` | Local host name | Device name shown on the receiver |
-| `--type manual\|invited` | `manual` | `manual`: receiver must accept the share. `invited`: receiver requested it |
-| `--size WxH` | `1920x1080` | Output resolution |
+|---|---|---|
+| `<PIN\|IP>` | Required | Receiver PIN or IPv4 address |
+| `--name NAME` | Local hostname | Name displayed on the receiver |
+| `--type manual\|invited` | `manual` | Sharing mode |
+| `--size WxH` | `1920x1080` | Video resolution |
 | `--fps N` | `30` | Frame rate |
-| `--bitrate RATE` | `6M` | Video bitrate: `6M`, `4500k`, or a bare number in kbit/s. Between `100k` and `100M` |
-| `--ffmpeg PATH` | `ffmpeg` | ffmpeg executable |
-| `--input "ARGS"` | None | Custom ffmpeg input arguments, replacing the default screen capture |
-| `--test` | Off | Send the kitten test image instead of the screen (and a test tone with `--audio`) |
-| `--audio` | Off | Share the system audio (experimental) |
-| `--audio-device NAME` | Automatic | Audio capture device; implies `--audio`. See [Audio](#audio) |
-| `--audio-format FORMAT` | `pcm24` | `pcm24`, `pcm`, `pcm44`, `mono` or `aac`; implies `--audio`. See [Audio](#audio) |
-| `--audio-cycle` | Off | Plays a 440 Hz test tone in every audio format, 12 seconds each, to find the one the receiver plays; implies `--audio` |
-| `--help`, `-h` | | Print the options and exit |
-| `--raw` | Automatic | Force the plain TCP transport |
-| `--ws` | Automatic | Force the WebSocket transport |
+| `--bitrate RATE` | `3M` | Video bitrate |
+| `--ffmpeg PATH` | `ffmpeg` | Custom FFmpeg executable path |
+| `--input "ARGS"` | Default capture | Custom FFmpeg input arguments |
+| `--test` | Disabled | Send a test image instead of the desktop |
+| `--raw` | Automatic | Force native TCP transport |
+| `--ws` | Automatic | Force WebSocket transport |
 
-## Graphical interface
+### Sharing modes
 
-Start the program without arguments to open the control window:
+| Mode | Behaviour |
+|---|---|
+| `manual` | The receiver must accept the sharing request |
+| `invited` | Used when the receiver has already requested a sharing session |
 
-```bash
-java -jar target/vcats-1.1.0.jar
-```
+### Transport modes
 
-The window is organised into cards (Connection, Video and a collapsible Advanced settings section) and offers the same settings as the command line.
+| Mode | Description |
+|---|---|
+| Automatic | Selects the transport based on receiver availability |
+| `--ws` | Forces WebSocket transport |
+| `--raw` | Forces native TCP transport |
 
-| Field | Option | Notes |
-| --- | --- | --- |
-| PIN or IP address | `<PIN\|IP>` | Required |
-| Device name | `--name` | Defaults to the local host name |
-| Share type | `--type` | Manual or invited |
-| Transport | `--raw`, `--ws` | Automatic, native TCP or WebSocket |
-| Resolution | `--size` | Presets or any `WIDTHxHEIGHT` |
-| Frame rate | `--fps` | Presets or values from 1 to 60 |
-| Bitrate | `--bitrate` | For example `6M` or `4500k`. A bare number means kbit/s |
-| Share system audio | `--audio` | Experimental. See [Audio](#audio) |
-| Test image | `--test` | Sends the kitten image instead of the screen |
-| ffmpeg | `--ffmpeg` | Advanced settings. Path to the executable |
-| Custom ffmpeg input | `--input` | Advanced settings. Leave empty to capture the screen |
-| Audio device | `--audio-device` | Advanced settings. Leave empty to detect it automatically |
-| Audio format | `--audio-format` | Advanced settings. Defaults to PCM 24 kHz mono on the board's port 25123 |
-
-- **Start** validates the settings, locks the form and starts the session. Invalid values and connection errors are displayed above the log.
-- **Stop** ends the share and releases the receiver.
-- Closing the window during a share stops the session first.
-- The **status indicator** shows the current stage: resolving, connecting, waiting, casting or stopped.
-- The **log area** displays the same messages as the console.
-- The **theme** follows the system setting at startup where supported. The button in the top right switches between light and dark.
-- The **logo** is loaded from `assets/logo.png`. See [Assets](#assets).
+> [!TIP]
+> If automatic transport selection does not work with your receiver, try forcing `--ws` or `--raw`.
 
 ## How it works
 
-1. **Discovery.** A PIN encodes the receiver's address. The first octet is derived from the local network interfaces and each candidate is probed on the control port. An IP address is used directly.
-2. **Control channel.** A WebSocket on port 57407 carries line-based text messages. The client introduces itself, requests receiver properties and sends a heartbeat every 3 seconds. The receiver reports events such as `startMirror`, `stopMirror` and `disconnect`.
-3. **Transport selection.** The client checks the available cast transports and selects WebSocket or plain TCP. The transport can also be forced using `--raw` or `--ws`.
-4. **Cast channel.** An RTSP-like exchange negotiates the session: `OPTIONS` for keep-alive, `SETUP` to start and `TEARDOWN` to end. The receiver's response is used to determine whether sharing is accepted.
-5. **Video.** ffmpeg captures the screen and encodes H.264 with access unit delimiters. The client splits the stream into access units, sends the SPS/PPS configuration first and then the video frames, each preceded by a 128-byte header containing payload length, type and timestamp.
-6. **Audio (optional).** A second capture process produces raw PCM, converted by ffmpeg to 24 kHz, mono, signed 16-bit. The client cuts it into 20 ms packets (960 bytes) and sends them as plain TCP, with no header, to the audio port 25123 of the receiver, which plays them. Other formats (`pcm`, `pcm44`, `mono`, `aac`) go on the EShare audio channel with the 128-byte header instead; see [Audio](#audio).
+vCats implements the sender side of the receiver's communication protocol.
 
-The protocol is described in [docs/protocol.md](docs/protocol.md).
+The connection process is divided into five stages.
 
-### Ports
+### 1. Receiver discovery
 
-| Purpose | WebSocket transport | Plain TCP transport |
-| --- | --- | --- |
-| Control | 57407 | 57407 |
-| RTSP | 51042 | 51040 |
-| Video | 51032 | 51030 |
-| Audio | 51033 | 51020 |
+The receiver can be identified through:
 
-The control channel always uses WebSocket, regardless of the selected cast transport.
+- A six-character PIN.
+- A manually supplied IP address.
 
-## Project structure
+When a PIN is provided, vCats resolves the receiver address using the local network interfaces and probes the control service.
 
-Java sources are under `src/main/java/io/github/vcats/`, automated tests under `src/test/java/`, notes and guides under `docs/`, and images in `assets/`. `src/main/native/` holds the small programs that Java starts as separate processes to capture audio: the Swift helper for macOS (built by hand, see [Audio](#audio)) and the C# helper for Windows (built automatically on first use with the `csc.exe` that ships with Windows).
+### 2. Control connection
 
-```text
-assets/                    Logo and test image
-docs/                      Protocol notes and platform guides
-src/
-├── main/
-│   ├── java/io/github/vcats/
-│   │   ├── Main.java
-│   │   ├── config/        Options, Bitrate
-│   │   ├── util/          Log, AppPaths, Processes, MacPermissions
-│   │   ├── audio/         AudioCapture, AudioFormat, AudioSource, AudioPump, LoopbackHelper
-│   │   ├── ui/            ControlWindow, OptionsForm, LogPanel, theme/, widget/
-│   │   ├── net/           Channel, WebSocketChannel, TcpChannel, Transport, ReconnectingSender
-│   │   ├── protocol/      Protocol, PinResolver, ControlClient, EShareClient
-│   │   ├── media/         Ffmpeg, WaylandCapture, VideoPump, AuSplitter, H264
-│   │   └── session/       CastRunner, CastSession, Phase
-│   └── native/            Programs started as separate processes
-│       ├── macos/         SystemAudioCapture.swift
-│       └── windows/       vcats-loopback.cs (system audio)
-└── test/
-    └── java/io/github/vcats/
-        ├── MainTest
-        ├── audio/         AudioPumpTest, AudioSourceTest
-        ├── config/        OptionsTest
-        ├── media/         AuSplitterTest, FfmpegTest, H264Test
-        ├── net/           ReconnectingSenderTest, RtspFramerTest, WebSocketChannelTest
-        ├── protocol/      EShareClientTest, PinResolverTest
-        ├── session/       CastSessionTest
-        └── util/          LogTest
-```
+A WebSocket connection is established on port `57407`.
 
-### Assets
+The client introduces itself, retrieves receiver properties and maintains the connection through periodic heartbeat messages.
 
-The logo and the test image are looked up in this order: the working directory, the folder of the JAR (and up to five parent folders), and finally the `assets/` folder bundled inside the JAR. The Maven build packages `assets/` into the JAR, so a copied JAR works from any folder. If an asset is missing, the program still runs: without the logo in the window, and with a generated test pattern instead of the kitten image.
+### 3. Transport selection
 
-## Platform notes
+vCats checks the available casting transport:
 
-### Video
+- WebSocket.
+- Native TCP.
 
-| System | Capture backend | Notes |
-| --- | --- | --- |
-| Windows | `gdigrab` | Restart the IDE or terminal after installing ffmpeg so the new `PATH` is picked up |
-| macOS | `avfoundation` | The terminal or IDE needs Screen Recording permission. vCats checks it, triggers the system prompt and opens the settings pane; after granting it, quit and reopen that app. The screen device index is detected automatically |
-| Linux (X11) | `x11grab` | Works out of the box |
-| Linux (Wayland) | desktop portal + PipeWire, in Java (`java.lang.foreign`) | The system "share your screen" dialog appears at each start. Needs `libglib2.0-0`, `libgstreamer1.0-0`, `gstreamer1.0-pipewire`, `gstreamer1.0-plugins-base` and `xdg-desktop-portal` with the backend for your desktop |
+The transport can be selected automatically or explicitly through command-line options.
 
-The captured screen is scaled to fit the chosen resolution without changing its aspect ratio, and padded with black bars when needed. Odd width or height values are rounded down to the next even number, as required by H.264.
+### 4. Session negotiation
 
-### Audio
+An RTSP-like exchange negotiates the casting session.
 
-Audio is optional and experimental. It is enabled with `--audio` (or the "Share system audio" switch) and never stops the video: if no audio source can be started, the reason is logged and the share continues without sound.
+The main operations include:
 
-| System | Source used | Requirements |
-| --- | --- | --- |
-| Windows | WASAPI loopback of the default output through a small helper (built automatically with the `csc.exe` that ships with Windows); falls back to an ffmpeg `dshow` loopback device | Nothing to install. Silence is sent while nothing is playing, so the stream keeps a steady clock |
-| macOS | ScreenCaptureKit helper `native/macos/vcats-audio` if present, otherwise ffmpeg `avfoundation` on a loopback device | macOS 13 or later and Screen Recording permission for the helper, or a loopback device such as BlackHole |
-| Linux | ffmpeg `pulse` on the monitor source of the default output (picked from `pactl list short sources`) | PulseAudio, or PipeWire with `pipewire-pulse` and `pulseaudio-utils`. In a virtual machine, add a sound device. If no monitor exists, or ffmpeg exits at once, the reason is logged and the share continues without sound |
+| Operation | Purpose |
+|---|---|
+| `OPTIONS` | Maintain the session |
+| `SETUP` | Request a streaming session |
+| `TEARDOWN` | Terminate the session |
 
-Use `--audio-device NAME` to choose a device explicitly: a DirectShow device name on Windows, an AVFoundation audio device index or name on macOS, a PulseAudio source name on Linux (for example `alsa_output.pci-0000_00_1f.3.analog-stereo.monitor`). On Windows the device names are listed by `ffmpeg -list_devices true -f dshow -i dummy`, on macOS by `ffmpeg -f avfoundation -list_devices true -i ""`, on Linux by `pactl list short sources`.
+### 5. Video streaming
 
-The default format is `pcm24`: raw PCM, 24 kHz, mono, signed 16-bit, sent as plain TCP to port 25123 of the board, which was confirmed to play on a real board. `--audio-cycle` plays a 440 Hz test tone in every format for 12 seconds each, announcing the format in the log, so you can hear which one a different receiver accepts. Other values for `--audio-format` (or "Audio format" in the advanced settings): `pcm` (48 kHz stereo), `pcm44` (44.1 kHz), `mono` (48 kHz) or `aac` (AAC-LC in ADTS frames); these use the EShare audio channel. While sharing, the log prints every 5 seconds how many audio packets were sent and the peak level (`peak level 0%` means the capture itself is silent), and the first messages the board sends back on the audio and video channels.
+FFmpeg captures the desktop and encodes it into H.264.
 
-With `--test --audio` a 440 Hz test tone is sent instead of the system audio, to check the audio path without any capture device.
+vCats processes the resulting video stream, extracts individual access units and forwards them to the receiver using the appropriate transport framing.
 
-To build the macOS helper:
+### Network ports
+
+| Purpose | WebSocket | Native TCP |
+|---|---:|---:|
+| Control | `57407` | `57407` |
+| RTSP | `51042` | `51040` |
+| Video | `51032` | `51030` |
+| Audio channel | `51033` | `51020` |
+
+> [!NOTE]
+> The control channel always uses WebSocket, regardless of the selected casting transport.
+
+## Test mode
+
+Not sure whether your receiver is compatible?
+
+Use the built-in test mode:
 
 ```bash
-mkdir -p native/macos
-swiftc -O -parse-as-library src/main/native/macos/SystemAudioCapture.swift -o native/macos/vcats-audio
+java -jar target/vcats-1.0.0.jar 192.168.1.50 --test
 ```
 
-The helper is searched in the working directory and next to the JAR. It is not part of the Maven build and the compiled binary is ignored by git.
+Instead of capturing your desktop, vCats sends a test image.
+
+This is useful for distinguishing between:
+
+- Receiver connection problems.
+- Session negotiation failures.
+- Screen capture issues.
+- Video streaming problems.
+
+If the test image is displayed correctly on the receiver, the video streaming pipeline is working.
+
+## Platform compatibility
+
+| Operating system | Capture backend | Status |
+|---|---|---|
+| Windows | `gdigrab` | Supported |
+| macOS | `avfoundation` | Supported |
+| Linux (X11) | `x11grab` | Experimental |
+| Linux (Wayland) | Custom FFmpeg input required | Limited |
+
+### Windows
+
+If FFmpeg was installed after opening your IDE or terminal, restart it to refresh the system `PATH`.
+
+### macOS
+
+macOS requires Screen Recording permission.
+
+Navigate to:
+
+`System Settings → Privacy & Security → Screen & System Audio Recording`
+
+Enable access for the terminal or IDE running vCats.
+
+### Linux
+
+The default screen capture implementation uses X11 / XWayland.
+
+Wayland users may need to provide custom FFmpeg input arguments through `--input`.
 
 ## Troubleshooting
 
-**`Connection refused` when the cast starts**
+### Connection refused
 
-The control port answered but the cast ports did not. The receiver may use the other transport: try `--raw` or `--ws`. If neither works, check that screen sharing is enabled on the receiver.
+**Possible cause:** The receiver's control service is available, but the selected casting transport cannot connect.
 
-**`ffmpeg is not executable`**
+Try forcing WebSocket:
 
-Install ffmpeg or pass its location with `--ffmpeg`. On Windows, restart the IDE after installing so it sees the new `PATH`.
+```bash
+java -jar target/vcats-1.0.0.jar 192.168.1.50 --ws
+```
 
-**The share is never accepted**
+Or native TCP:
 
-With `--type manual`, someone has to accept the request on the receiver. The program waits up to 60 seconds.
+```bash
+java -jar target/vcats-1.0.0.jar 192.168.1.50 --raw
+```
 
-**Black or empty image on Linux**
+Also check that screen sharing is enabled on the receiver.
 
-On Wayland the screen can only be captured through the desktop portal: accept the system "share your screen" dialog when it appears, and make sure the packages listed in [Platform notes](#platform-notes) are installed (`gstreamer1.0-pipewire` and an `xdg-desktop-portal` backend for your desktop). If the log says the libraries are missing, it lists what to install. In an X11 session no portal is involved; if the image is still black, check that `DISPLAY` is set.
+### FFmpeg is not executable
 
-**No sound on the receiver**
+**Possible cause:** FFmpeg is missing or cannot be found.
 
-Check the log for a line starting with `audio disabled:`, which explains why no audio source could be started. Then try `--test --audio`: if the test tone is heard, the connection and the audio channel work and the problem is the capture device, which you can choose with `--audio-device`. If the tone is silent too, the receiver may expect a different audio format (see Limitations).
+**Solution:**
 
-**`audio disabled: no audio output to capture` (Linux)**
+- Install FFmpeg.
+- Check that it is available in your `PATH`.
+- Alternatively, specify its location:
 
-There is no PulseAudio or PipeWire monitor source. In a virtual machine, add a sound device in the machine settings. On Debian and Ubuntu with PipeWire, install `pipewire-pulse` and `pulseaudio-utils`. `pactl list short sources` must list a name ending in `.monitor`; if it does, pass it with `--audio-device NAME`.
+```bash
+java -jar target/vcats-1.0.0.jar 192.168.1.50 --ffmpeg "/path/to/ffmpeg"
+```
 
-**`the audio capture stopped right away (exit code ...)`**
+### The receiver does not accept the request
 
-ffmpeg or the capture helper exited at once. The log lines that start with `audio capture:` just above carry the message from the program, and the same text is added to this error. On Linux a plainer ffmpeg command is tried automatically before giving up.
+With manual sharing mode, the receiver must explicitly accept the incoming connection.
 
-**macOS: `Screen Recording permission is missing`**
+The client waits up to 60 seconds.
 
-Turn on Screen Recording for the app that runs vCats (Terminal, iTerm or your IDE) in System Settings, Privacy & Security, Screen & System Audio Recording. Then quit and reopen that app. Without the permission macOS delivers only the wallpaper or nothing, with no error.
+### Black screen on Linux
 
-**The receiver stutters or freezes, or the log shows a very high frame count**
+This can happen when running under Wayland.
 
-The receiver reports its own frame rate (`"Framerate":"24"` on the board used for testing). The sender limits the video to `--fps`, 30 by default. If it still stutters, try `--fps 24` or a lower resolution or bitrate.
+Try using an X11 session or configure a compatible custom FFmpeg input.
 
-**The board plays no sound on port 25123**
+### Test mode does not display the test image
 
-That port and the 24 kHz mono format were confirmed on one board only. Run with `--audio-cycle`: it plays a 440 Hz tone in every format and names the format in the log. Use the one you hear with `--audio-format`.
+Make sure you are running vCats from the project root so that the `assets/` directory can be found.
 
-**`UnsupportedClassVersionError`**
+If the image is unavailable, the application falls back to a generated test pattern.
 
-The JDK is older than 22. Install JDK 22 or later and check `java -version`.
+### macOS screen capture does not work
 
-**The video looks blocky or blurry**
+Check that the application launching vCats has the required Screen Recording permission.
 
-Raise the bitrate, for example `--bitrate 10M`, or lower the resolution or frame rate. The default of `6M` is meant for 1080p at 30 fps over a good Wi-Fi or wired connection.
+Restart the application after changing permissions.
 
-**Checking the connection**
+## Project structure
 
-Run with `--test`. The receiver should show a slowly panning photo of kittens. This separates connection problems from screen-capture problems and shows whether the stream is live.
+The project is organized into independent packages to keep networking, protocol handling, media processing and user interface components separated.
 
-The image is read from `assets/test-kittens.jpg` (see [Assets](#assets)). If the file is missing, a generated test pattern is sent instead.
+```text
+vCats/
+│
+├── assets/
+│
+├── src/
+│   ├── main/
+│   │   ├── config/
+│   │   ├── media/
+│   │   ├── net/
+│   │   ├── protocol/
+│   │   ├── session/
+│   │   ├── ui/
+│   │   │   ├── theme/
+│   │   │   └── widget/
+│   │   └── util/
+│   │
+│   └── test/
+│
+├── pom.xml
+├── LICENSE
+└── README.md
+```
 
-## Limitations
+### Main components
 
-- Sender only: there is no receiver implementation.
-- Audio is experimental. By default it is sent as raw 24 kHz mono PCM to port 25123 of the board (tested on one ViewBoard); other receivers may expect another format, see `--audio-cycle`. Audio and video are not explicitly synchronised.
-- System audio capture works out of the box on Windows (WASAPI loopback). On macOS it needs a loopback device such as BlackHole, unless the ScreenCaptureKit helper is built; on Linux it needs a PulseAudio or PipeWire monitor source.
-- The control channel uses plain `ws://`, with no encryption or authentication beyond the receiver accepting the share. Use it only on trusted networks and with receivers you are authorised to use.
-- Automated unit tests cover selected components; they do not replace integration testing with a real receiver.
-- Tested with a real ViewBoard on Windows, Linux and macOS. Audio has been checked most on Windows; on macOS it needs a loopback device such as BlackHole.
-- The protocol is reconstructed, not officially documented. Other receiver versions may behave differently.
+| Package | Responsibility |
+|---|---|
+| `config` | Application configuration and command-line options |
+| `media` | FFmpeg integration and H.264 processing |
+| `net` | WebSocket and TCP communication |
+| `protocol` | Receiver discovery and protocol implementation |
+| `session` | Casting session lifecycle |
+| `ui` | Graphical interface |
+| `util` | Logging and shared utilities |
 
-## Tested receivers
+## Security and privacy
 
-| Receiver | Transport | Sender | Video | Audio |
-| --- | --- | --- | --- | --- |
-| ViewBoard, native PC receiver | Plain TCP (ports 51040, 51030, 51020) | Windows | Works | Works, 24 kHz mono PCM on port 25123 |
-| ViewBoard, native PC receiver | Plain TCP | Linux | Works | Reported working |
-| ViewBoard, native PC receiver | Plain TCP | macOS | Works | Needs a loopback device such as BlackHole |
+vCats is designed to work within your local network.
 
-The WebSocket transport has not been seen on a real board. If you try another model or firmware, please open an issue with the receiver name, the transport that `cast transport:` reports in the log, and what worked, so this table can grow.
+However, there are some important considerations:
+
+- The control channel currently uses unencrypted `ws://`.
+- There is no independent authentication mechanism beyond the receiver's sharing acceptance.
+- Use vCats only on trusted networks.
+- Only connect to receivers you own or are authorized to use.
+- Avoid exposing receiver services directly to the public internet.
+
+> [!WARNING]
+> The reconstructed protocol is not a security-reviewed implementation. Do not treat vCats as a secure remote-access solution.
+
+## Current limitations
+
+vCats is still an experimental project.
+
+Known limitations include:
+
+- **Sender only:** no receiver implementation is included.
+- **No audio streaming:** the audio channel is opened but audio data is not currently transmitted.
+- **Protocol compatibility:** the protocol has been reconstructed and may differ between receiver models and firmware versions.
+- **Linux support:** Linux capture paths have not been fully tested.
+- **GUI persistence:** settings and theme selections are not saved between application runs.
+- **Network security:** the control connection does not currently use encryption.
+
+Contributions and testing reports are welcome.
+
+## Roadmap
+
+The following areas are potential directions for future development.
+
+- [ ] Improve compatibility across receiver models.
+- [ ] Expand Linux and Wayland support.
+- [ ] Add audio streaming.
+- [ ] Improve connection diagnostics.
+- [ ] Persist user preferences.
+- [ ] Provide packaged executables for Windows, macOS and Linux.
+- [ ] Expand automated protocol and integration tests.
+
+> [!NOTE]
+> Roadmap items are development goals, not promises of an upcoming release.
+
+## Contributing
+
+Contributions are welcome.
+
+If you want to improve vCats, you can:
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement your changes.
+4. Test your implementation.
+5. Submit a Pull Request.
+
+For bugs, compatibility reports or feature suggestions, open an [Issue](https://github.com/liukseek/vCats/issues).
+
+When reporting a receiver compatibility issue, include:
+
+- Receiver model.
+- Firmware version, if available.
+- Operating system.
+- Connection method (PIN or IP).
+- Selected transport.
+- Relevant application logs.
+
+Please do not include passwords, private network credentials or other sensitive information in public reports.
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE) for the full text.
+vCats is released under the **MIT License**.
+
+You are free to use, modify and distribute the software according to the terms of the license.
+
+See the [LICENSE](LICENSE) file for more information.
+
+## Disclaimer
+
+vCats is an independent, community-developed open-source project.
+
+It is not affiliated with, endorsed by or officially associated with ViewSonic, ViewBoard, vCast or EShare.
+
+The communication protocol was reconstructed through observation and testing of the `vCastSender` Chrome extension (version 3.2.1) and a local receiver.
+
+All trademarks and product names belong to their respective owners.
+
+## Author
+
+**Developed by [liukseek](https://github.com/liukseek)**
+
+<p align="center">
+  <a href="https://github.com/liukseek/vCats">
+    <img src="https://img.shields.io/badge/Explore%20the%20project-222222?style=for-the-badge&logo=github&logoColor=white" alt="Explore vCats">
+  </a>
+  <a href="https://github.com/liukseek/vCats/issues">
+    <img src="https://img.shields.io/badge/Report%20an%20issue-BE3A34?style=for-the-badge&logo=github&logoColor=white" alt="Report an issue">
+  </a>
+</p>
+
+<p align="center">
+  <sub>Developed with Java.</sub>
+</p>
