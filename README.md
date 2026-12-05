@@ -1,4 +1,7 @@
 # vCats
+<p align="center">
+  <img src="assets/logo-readme.png" alt="vCats" width="260">
+</p>
 
 ### Open-source wireless screen sharing for ViewBoard / vCast receivers
 
