@@ -20,6 +20,54 @@
 
 ---
 
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Graphical interface](#graphical-interface)
+- [Requirements](#requirements)
+- [Installation](#installation)
+  - [1. Install FFmpeg](#1-install-ffmpeg)
+  - [2. Clone the repository](#2-clone-the-repository)
+  - [3. Build the project](#3-build-the-project)
+  - [4. Launch vCats](#4-launch-vcats)
+- [Usage](#usage)
+  - [Graphical mode](#graphical-mode)
+  - [Command-line mode](#command-line-mode)
+- [Command-line options](#command-line-options)
+  - [Sharing modes](#sharing-modes)
+  - [Transport modes](#transport-modes)
+- [How it works](#how-it-works)
+  - [1. Receiver discovery](#1-receiver-discovery)
+  - [2. Control connection](#2-control-connection)
+  - [3. Transport selection](#3-transport-selection)
+  - [4. Session negotiation](#4-session-negotiation)
+  - [5. Video streaming](#5-video-streaming)
+  - [Network ports](#network-ports)
+- [Test mode](#test-mode)
+- [Platform compatibility](#platform-compatibility)
+  - [Windows](#windows)
+  - [macOS](#macos)
+  - [Linux](#linux)
+- [Troubleshooting](#troubleshooting)
+  - [Connection refused](#connection-refused)
+  - [FFmpeg is not executable](#ffmpeg-is-not-executable)
+  - [The receiver does not accept the request](#the-receiver-does-not-accept-the-request)
+  - [Black screen on Linux](#black-screen-on-linux)
+  - [Test mode does not display the test image](#test-mode-does-not-display-the-test-image)
+  - [macOS screen capture does not work](#macos-screen-capture-does-not-work)
+- [Project structure](#project-structure)
+  - [Main components](#main-components)
+- [Security and privacy](#security-and-privacy)
+- [Current limitations](#current-limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+- [Disclaimer](#disclaimer)
+- [Author](#author)
+
+---
+
 ## Overview
 
 **vCats** is an open-source wireless screen-sharing client written in Java.
