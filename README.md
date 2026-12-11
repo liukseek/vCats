@@ -584,7 +584,7 @@ All trademarks and product names belong to their respective owners.
 
 ## Author
 
-**Developed by [liukseek](https://github.com/liukseek)**
+**Developed by [liukseek](https://github.com/liukseek), [zimip](https://github.com/zimip) and [vladislavkirilovic](https://github.com/vladislavkirilovic)**
 
 <p align="center">
   <a href="https://github.com/liukseek/vCats">
